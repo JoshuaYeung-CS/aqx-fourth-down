@@ -48,6 +48,7 @@ def _yard_ticks(ax, horizontal=True):
 
 
 def decision_panel(ax, engine: Engine, title: str, sit: Situation, max_ytg=10, tossup=0.005):
+    """Draw one decision chart (yards to go x field position) for a game situation."""
     g = engine.grid(sit, max_ytg)
     best = g["best"]
     ev = np.stack([g["go"], g["punt"], g["fg"]], axis=-1)
@@ -77,6 +78,7 @@ def decision_panel(ax, engine: Engine, title: str, sit: Situation, max_ytg=10, t
 
 
 def render_decision_chart(engine: Engine, out_png, out_pdf=None):
+    """The printable chart: one panel per preset situation."""
     fig, axes = plt.subplots(len(PRESETS), 1, figsize=(11, 2.1 * len(PRESETS) + 1.3))
     fig.patch.set_facecolor("white")
     for ax, (title, sit) in zip(axes, PRESETS):
@@ -97,6 +99,7 @@ def render_decision_chart(engine: Engine, out_png, out_pdf=None):
 
 
 def render_calibration(cal: dict, metrics: dict, out_png):
+    """Holdout reliability diagrams for win probability, conversion, field goals and the chain."""
     fig, axes = plt.subplots(1, 4, figsize=(15, 4))
     panels = [
         ("wp", f"Win probability (Brier {metrics['wp']['brier']:.3f})", "wp_nflverse",
@@ -129,6 +132,7 @@ def render_calibration(cal: dict, metrics: dict, out_png):
 
 
 def render_fg_curve(engine: Engine, cal: dict, out_png):
+    """Field goal make probability by distance against the holdout kicks."""
     fig, ax = plt.subplots(figsize=(7, 4))
     _style(ax)
     d = np.arange(18, 69)
@@ -150,6 +154,7 @@ def render_fg_curve(engine: Engine, cal: dict, out_png):
 
 
 def render_punt(engine: Engine, out_png):
+    """Empirical distribution of the opponent's starting spot after punts from three spots."""
     fig, ax = plt.subplots(figsize=(7, 4))
     _style(ax)
     opp = np.asarray(engine.spec["punt"]["opp"])
@@ -170,6 +175,7 @@ def render_punt(engine: Engine, out_png):
 
 
 def render_teams(teams: pd.DataFrame, season: int, out_png):
+    """Win probability left on the table by team, with 95% intervals."""
     t = teams.sort_values("wp_lost")
     fig, ax = plt.subplots(figsize=(8, 9))
     _style(ax)
@@ -188,6 +194,7 @@ def render_teams(teams: pd.DataFrame, season: int, out_png):
 
 
 def render_aggr(teams: pd.DataFrame, season: int, out_png):
+    """Aggressiveness index against win probability lost, one point per team."""
     fig, ax = plt.subplots(figsize=(8, 6))
     _style(ax)
     ax.scatter(teams["aggressiveness"], teams["wp_lost"], s=40, color=COLORS["go"], edgecolor=SURFACE,
@@ -207,6 +214,7 @@ def render_aggr(teams: pd.DataFrame, season: int, out_png):
 
 
 def render_all(engine: Engine):
+    """Render every chart in docs/ from the engine and the committed artifacts."""
     config.DOCS.mkdir(exist_ok=True)
     metrics = json.loads((config.ARTIFACTS / "metrics.json").read_text())
     cal = json.loads((config.ARTIFACTS / "calibration.json").read_text())

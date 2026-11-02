@@ -7,16 +7,19 @@ import pandas as pd
 
 
 def brier(p, y):
+    """Mean squared error of probabilities against 0/1 outcomes."""
     return float(np.mean((np.asarray(p) - np.asarray(y)) ** 2))
 
 
 def log_loss(p, y):
+    """Mean negative log-likelihood, with probabilities clipped away from 0 and 1."""
     p = np.clip(np.asarray(p, float), 1e-9, 1 - 1e-9)
     y = np.asarray(y, float)
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
 def calibration_table(p, y, n_bins=10, strategy="quantile") -> pd.DataFrame:
+    """Predicted vs observed rate per bin, with a normal-approximation 95% band."""
     p, y = np.asarray(p, float), np.asarray(y, float)
     if strategy == "quantile":
         edges = np.unique(np.quantile(p, np.linspace(0, 1, n_bins + 1)))
@@ -37,6 +40,7 @@ def calibration_table(p, y, n_bins=10, strategy="quantile") -> pd.DataFrame:
 
 
 def ece(p, y, n_bins=10):
+    """Expected calibration error: count-weighted mean |predicted - observed| over 10 equal-width bins."""
     t = calibration_table(p, y, n_bins, strategy="uniform")
     return float(np.sum(t["n"] * np.abs(t["predicted"] - t["observed"])) / t["n"].sum())
 
@@ -69,6 +73,8 @@ def clustered_interval(groups, values_fn, arrays, n_boot=1000, seed=0, alpha=0.0
 
 
 def summarise(p, y, groups, baseline=None, n_boot=500) -> dict:
+    """Brier, log loss, ECE and calibration slope, with game-clustered intervals and,
+    if a baseline is given, Brier skill against it."""
     p, y = np.asarray(p, float), np.asarray(y, float)
     out = dict(n=int(len(y)), base_rate=float(y.mean()), brier=brier(p, y), log_loss=log_loss(p, y),
                ece=ece(p, y))

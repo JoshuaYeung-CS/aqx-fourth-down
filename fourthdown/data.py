@@ -32,6 +32,7 @@ SCRIMMAGE = ["run", "pass", "punt", "field_goal"]
 
 
 def load_pbp(seasons, raw_dir=None, columns=COLUMNS) -> pd.DataFrame:
+    """Read the cached nflverse play-by-play parquet files for ``seasons``."""
     raw_dir = raw_dir or config.RAW_DIR
     frames = []
     for s in seasons:
@@ -113,6 +114,7 @@ def conversion_frame(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def fg_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Regulation field goal attempts with their kick distance."""
     m = _regulation(df) & (df["play_type"] == "field_goal") & df["kick_distance"].notna()
     out = df.loc[m].copy()
     out["made"] = (out["field_goal_result"] == "made").astype(float)
@@ -150,11 +152,13 @@ def kickoff_start(df: pd.DataFrame, season: int) -> float:
 
 
 def xp_rate(df: pd.DataFrame, seasons) -> float:
+    """League extra-point success rate over ``seasons``."""
     x = df[df["season"].isin(seasons) & (df["play_type"] == "extra_point")]
     return float((x["extra_point_result"] == "good").mean())
 
 
 def classify_call(play_type: pd.Series) -> pd.Series:
+    """Map nflverse play types to go / punt / fg."""
     return play_type.map({"run": "go", "pass": "go", "punt": "punt", "field_goal": "fg"})
 
 

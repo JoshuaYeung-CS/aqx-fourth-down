@@ -25,6 +25,7 @@ def log(msg):
 
 
 def fit_all(df: pd.DataFrame, n_boot: int):
+    """Fit every component on the training seasons, write engine.json and cache the fits."""
     train = df[df["season"].isin(config.TRAIN_SEASONS)]
     log(f"fitting all components on {len(config.TRAIN_SEASONS)} seasons with {n_boot} bootstrap replicates")
     comps = M.fit_components(train, n_boot=n_boot, log=log)
@@ -40,6 +41,7 @@ def fit_all(df: pd.DataFrame, n_boot: int):
 
 
 def holdout_metrics(df: pd.DataFrame, comps, engine: Engine) -> dict:
+    """Score each component on the held-out season; returns (metrics, calibration tables)."""
     train = df[df["season"].isin(config.TRAIN_SEASONS)]
     test = df[df["season"] == config.HOLDOUT_SEASON]
     out = {"holdout_season": config.HOLDOUT_SEASON, "train_seasons": config.TRAIN_SEASONS}
@@ -133,11 +135,13 @@ def holdout_metrics(df: pd.DataFrame, comps, engine: Engine) -> dict:
 
 
 def boot_params(comps):
+    """Bootstrap replicates in the parameter layout ``Engine.score`` expects."""
     return [dict(ep=np.asarray(b["ep"]), wp=np.asarray(b["wp"]), conv=np.asarray(b["conv"]), fg=np.asarray(b["fg"]), extra=b["extra"], punt=b["punt"])
             for b in comps["boots"]]
 
 
 def run(n_boot=config.N_BOOT, refit=True):
+    """Fit, validate, audit every season, then write artifacts, charts and the site."""
     t0 = time.time()
     df = data.load_pbp(config.ALL_SEASONS)
     log(f"loaded {len(df):,} plays, seasons {df['season'].min()}-{df['season'].max()}")

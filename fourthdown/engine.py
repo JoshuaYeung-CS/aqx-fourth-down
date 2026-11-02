@@ -23,7 +23,7 @@ All four components are logistic regressions or empirical distributions.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -49,6 +49,7 @@ class Situation:
     indoor: np.ndarray = 0.0
 
     def arrays(self, n: int, default_season: int) -> dict:
+        """Broadcast every field to length ``n`` and add the derived clock columns."""
         season = default_season if self.season is None else self.season
         out = {}
         for k in ("score_diff", "qtr", "quarter_seconds", "posteam_timeouts", "defteam_timeouts",
@@ -64,6 +65,8 @@ class Situation:
 
 
 class Engine:
+    """Prices go, punt and field goal for any fourth down from a fitted ``engine.json``."""
+
     def __init__(self, spec: dict):
         self.spec = spec
         self.c = spec["constants"]
@@ -76,17 +79,20 @@ class Engine:
                                 np.asarray(spec["punt"]["td"])))
 
     @classmethod
-    def load(cls, path: Path | str = config.ENGINE_PATH) -> "Engine":
+    def load(cls, path: Path | str = config.ENGINE_PATH) -> Engine:
+        """Read an engine spec written by the pipeline."""
         with open(path) as fh:
             return cls(json.load(fh))
 
     # -------------------------------------------------------------- building blocks
     def kickoff_yl(self, season):
+        """Average post-kickoff yardline_100 per season (latest season for unseen ones)."""
         ko = self.c["kickoff_start"]
         latest = ko[max(ko, key=int)]
         return np.array([ko.get(str(int(s)), latest) for s in np.atleast_1d(season)])
 
     def expected_points(self, down, ydstogo, yardline, hsr, params=None):
+        """Expected points of the next score in the half for the team with the ball."""
         coef = self.point["ep"] if params is None else np.asarray(params["ep"])
         return F.ep_matrix(down, ydstogo, yardline, hsr) @ coef
 
@@ -103,23 +109,25 @@ class Engine:
         return 1.0 / (1.0 + np.exp(-(wp[0] + z @ wp[1:])))
 
     def p_convert(self, ydstogo, yardline, s, params=None):
+        """Probability that a fourth-down attempt gains the first down."""
         params = self.point["conv"] if params is None else np.asarray(params)
         X = F.conv_matrix(ydstogo, yardline, 1.0, s["spread"], s["total"], s["season"])
         z = (X - self.conv_mean) / self.conv_scale
         return 1.0 / (1.0 + np.exp(-(params[0] + z @ params[1:])))
 
     def p_make(self, yardline, s, params=None):
+        """Field goal make probability from the line of scrimmage (kick distance = yardline + 18)."""
         params = self.point["fg"] if params is None else np.asarray(params)
         X = F.fg_matrix(np.asarray(yardline, float) + 18.0, s["indoor"], s["season"])
         z = (X - self.fg_mean) / self.fg_scale
         return 1.0 / (1.0 + np.exp(-(params[0] + z @ params[1:])))
 
     def state_values(self, s: dict, wp_params=None) -> dict:
-        """``wp_params``: optional {"ep": ..., "wp": ...} replicate; default = point fit."""
         """Win probability (offense's view) of every state a fourth-down call can lead to.
 
         Arrays are (n, 100) indexed by the new line of scrimmage's yardline_100 for whoever
-        has the ball; column 0 of ``own_succ`` holds the touchdown value."""
+        has the ball; column 0 of ``own_succ`` holds the touchdown value. ``wp_params``: optional
+        {"ep": ..., "wp": ...} replicate; default = point fit."""
         n = len(s["score_diff"])
         y = np.arange(1, 100, dtype=float)
         col = lambda a: np.asarray(a, float)[:, None]
@@ -203,6 +211,7 @@ class Engine:
         return succ, fail
 
     def score(self, s: dict, V: dict, ydstogo, yardline, params=None, gathered=None) -> dict:
+        """Win probability of each call, plus the best call among those that are allowed."""
         params = params or self.point
         ydstogo = np.asarray(ydstogo, int); yardline = np.asarray(yardline, int)
         n = len(yardline)
@@ -231,6 +240,7 @@ class Engine:
                 "ev": ev, "ev_all": ev_all, "best": best}
 
     def evaluate(self, situation: Situation, ydstogo, yardline) -> dict:
+        """Score one situation at one or many (yards to go, yardline) spots."""
         ydstogo = np.atleast_1d(np.asarray(ydstogo, int))
         yardline = np.atleast_1d(np.asarray(yardline, int))
         n = max(len(ydstogo), len(yardline))

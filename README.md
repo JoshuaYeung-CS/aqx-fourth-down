@@ -6,6 +6,11 @@ goal). The ledger shows which teams and head coaches leave wins on the table, ho
 each staff really is once the situation is accounted for, the costliest single calls, and a
 decision chart a coaching staff can print and carry.
 
+**Headline:** in 2025, scored by models that never saw that season, the league left **15.2 expected
+wins** on the table on fourth down (95% CI 12.3 to 18.6), 90% of it by kicking when going was better.
+
+**Live dashboard (no login):** https://joshuayeung-cs.github.io/aqx-fourth-down/
+
 ![Decision chart](docs/decision_chart.png)
 
 ## What it found (2025, scored out of sample)
@@ -14,13 +19,14 @@ Every pricing model was fit on 2016-2024 only, so the 2025 season is judged by m
 
 1. **The league left 15.2 expected wins on the table** (95% CI 12.3 to 18.6) across 3,764
    fourth downs, about half a win per team. **90% of it came from kicking when going was
-   better.** On 4th & 2-3 the model says go 93% of the time; teams went 35-44% of the time. The
-   costliest band was 4th & 4-5: the model says go 78% of the time, teams went 21%, and it cost
+   better.** On 4th & 2-3 the model says go 93% of the time; teams went 35-44% of the time. Of the
+   distance bands (1, 2, 3, 4-5, 6-10, 11+ yards) the costliest was 4th & 4-5: the model says go 78% of the time, teams went 21%, and it cost
    3.6 expected wins.
 2. **Houston (DeMeco Ryans) left the most: 0.79 expected wins** (0.63 to 1.00), and 0.51 even
-   with the final minutes removed. It was also the most conservative staff once the situation
-   is accounted for: go rate 6.7 points below what the league would do in the same spots
-   (95% CI -10.2 to -2.6). Miami (0.25), Las Vegas (0.26) and Green Bay (0.29) left the least.
+   with the final minutes removed. It was also the second most conservative staff once the
+   situation is accounted for, behind Seattle (-8.5): go rate 6.7 points below what the league
+   would do in the same spots (95% CI -10.2 to -2.6). Miami (0.24), Las Vegas (0.26) and Green Bay (0.29) left the
+   least.
 3. **Going for it more often is not the same as deciding well.** The rank correlation between
    the aggressiveness index and win probability lost is only -0.11 in 2025 (-0.32 in 2026 to
    date): teams can be aggressive in the wrong spots and timid in the right ones. The ledger
@@ -30,7 +36,7 @@ The costliest call away from the final minutes: **Atlanta, week 17 vs the Rams, 
 left, 4th & 1 at the Rams' 49, punted.** Going was worth 80.6% win probability against 73.6% for
 the punt, a 7.0-point loss (95% CI 4.4 to 10.0); every bootstrap refit agrees.
 
-2026 to date (through week 7): Indianapolis (0.42) and Denver (0.41) lead the ledger; Denver
+2026 to date (through week 7, data downloaded 28 Oct 2026): Indianapolis (0.42) and Denver (0.41) lead the ledger; Denver
 goes for it on 7% of fourth downs, 8.9 points below expectation. Detroit is the most
 aggressive staff (+12.1) and loses almost nothing outside the final minutes (0.10).
 
@@ -50,6 +56,10 @@ make data         # curl the public nflverse play-by-play releases, 2016-2026
 make pipeline     # fit models, holdout metrics, audit 2025 + 2026, charts, site  (~15 min)
 make test         # pytest
 ```
+
+The pipeline is seeded, so a rerun reproduces the committed `artifacts/` exactly for the same
+input files. nflverse keeps adding weeks to the 2026 file, so a fresh `make data` moves the
+2026-to-date figures; the 2016-2025 files and every 2025 figure stay the same.
 
 The command-line calculator uses the committed `artifacts/engine.json`, so it works straight
 after cloning, without the data:
@@ -140,7 +150,7 @@ they are only benchmarks for the win-probability and expected-points models.
 | Expected points | RMSE 4.45 pts vs actual next score | correlation 0.982 with nflverse `ep` | |
 | 4th-down conversion, 922 attempts | Brier 0.2255 (CI 0.217-0.234) | by-distance lookup 0.2287: skill +1.4% (CI +0.1 to +2.8%); distance-only logistic 0.2294 | slope 0.96, ECE 2.7% |
 | 3rd-down conversion, 7,112 plays | Brier 0.2123 | lookup 0.2141 | slope 0.99, ECE 1.0% |
-| Field goals, 1,129 kicks | Brier 0.1117 (CI 0.099-0.121) | 5-yard distance bins 0.1137: skill +1.8% (CI +0.4 to +3.3%) | slope 0.93, ECE 1.6% |
+| Field goals, 1,129 kicks | Brier 0.1117 (CI 0.100-0.122) | 5-yard distance bins 0.1137: skill +1.8% (CI +0.4 to +3.3%) | slope 0.93, ECE 1.6% |
 | Punts, 2,000 | mean opponent start off by -0.5 yd | | predicted 90% range covers 92.1% |
 | Whole chain: WP of the call actually made vs who won, 3,757 fourth downs | Brier 0.1527 | | slope 0.91, ECE 1.6% |
 

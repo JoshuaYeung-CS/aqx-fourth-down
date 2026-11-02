@@ -31,12 +31,14 @@ def parse_yardline(text: str) -> int:
 
 
 def describe_spot(yl: int) -> str:
+    """Human label for a yardline_100 ('own 30', 'midfield', 'opponent 45')."""
     if yl == 50:
         return "midfield"
     return f"opponent {yl}" if yl < 50 else f"own {100 - yl}"
 
 
 def cmd_recommend(a) -> int:
+    """Print (or emit as JSON) the recommendation for one situation."""
     from .engine import Engine, Situation
     if a.ydstogo > a.yardline:
         print("yards to go cannot exceed the distance to the goal line", file=sys.stderr)

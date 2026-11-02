@@ -21,6 +21,7 @@ CALL_INDEX = {c: i for i, c in enumerate(CALLS)}
 
 
 def situation_from(df: pd.DataFrame) -> Situation:
+    """Build a vectorised ``Situation`` from a frame of fourth-down plays."""
     return Situation(
         score_diff=df["score_differential"].to_numpy(float), qtr=df["qtr"].to_numpy(float),
         quarter_seconds=df["quarter_seconds_remaining"].to_numpy(float),
@@ -100,6 +101,7 @@ def league_go_model(plays: pd.DataFrame, seed=config.SEED) -> np.ndarray:
 
 
 def go_design(plays: pd.DataFrame) -> np.ndarray:
+    """Design matrix for the league-behaviour go model."""
     ytg = plays["ydstogo"].to_numpy(float)
     yl = plays["yardline_100"].to_numpy(float)
     diff = plays["score_differential"].to_numpy(float)
@@ -127,6 +129,8 @@ def _team_boot(df: pd.DataFrame, col: str, n_boot=1000, seed=0):
 
 
 def rollup(audit: pd.DataFrame, lost_b: np.ndarray, by: str) -> pd.DataFrame:
+    """Per-team (or per-coach) totals. Intervals on WP lost sum the bootstrap replicates, so
+    they keep the correlation between plays; the aggressiveness interval resamples games."""
     rows = []
     for key, idx in audit.groupby(by).groups.items():
         d = audit.loc[idx]
@@ -158,6 +162,7 @@ def rollup(audit: pd.DataFrame, lost_b: np.ndarray, by: str) -> pd.DataFrame:
 
 
 def run_season(engine: Engine, df: pd.DataFrame, season: int, boots: list):
+    """Audit one season: per-play table, team and coach roll-ups and a league summary."""
     plays = data.decision_frame(df, [season])
     audit, lost_b = audit_plays(engine, plays, boots)
     audit["go_expected"] = league_go_model(plays.reset_index(drop=True))

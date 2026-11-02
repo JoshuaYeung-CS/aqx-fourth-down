@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from fourthdown.engine import Engine, Situation
+from fourthdown.engine import Situation
 
 
 def rec(engine, ytg, yl, **sit):

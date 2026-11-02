@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 
-import numpy as np
 import pandas as pd
 
 from . import config
@@ -28,6 +27,7 @@ def _records(df: pd.DataFrame, digits=4):
 
 
 def site_data() -> dict:
+    """Everything the dashboard needs, read from the committed artifacts."""
     metrics = json.loads((config.ARTIFACTS / "metrics.json").read_text())
     seasons = {}
     for s in config.AUDIT_SEASONS:
@@ -50,6 +50,7 @@ def _inline_js(code: str) -> str:
 
 
 def build(out_path=None) -> str:
+    """Write the single-file dashboard (engine, data and plotly.js inlined); returns its path."""
     import plotly.offline
     out_path = out_path or (config.SITE_DIR / "index.html")
     src = config.SITE_SRC

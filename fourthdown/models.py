@@ -24,6 +24,7 @@ from . import config, data, features as F
 
 # ---------------------------------------------------------------- win probability
 def ep_X(df: pd.DataFrame):
+    """Expected-points design matrix for a frame of plays."""
     return F.ep_matrix(df["down"], df["ydstogo"], df["yardline_100"], df["half_seconds_remaining"])
 
 
@@ -35,6 +36,7 @@ def fit_ep(A, y, w=None, ridge=1e-3):
 
 
 def wp_xy(df: pd.DataFrame, ep):
+    """Win-probability design matrix and outcome, given expected points for each play."""
     X = F.wp_matrix(df["score_differential"], df["game_seconds_remaining"],
                     df["half_seconds_remaining"], df["posteam_timeouts_remaining"],
                     df["defteam_timeouts_remaining"], df["receive_2h_ko"], df["posteam_spread"],
@@ -44,6 +46,7 @@ def wp_xy(df: pd.DataFrame, ep):
 
 # ---------------------------------------------------------------- logistic helpers
 class Standardiser:
+    """Weighted mean / standard deviation scaling, stored so the engine can reapply it."""
     def __init__(self, X, w=None):
         w = np.ones(len(X)) if w is None else w
         self.mean = np.average(X, axis=0, weights=w)
@@ -55,12 +58,14 @@ class Standardiser:
 
 
 def fit_logit(Z, y, w, C):
+    """Weighted L2 logistic regression; returns [intercept, coefficients...]."""
     m = LogisticRegression(C=C, max_iter=2000)
     m.fit(Z, y, sample_weight=w)
     return [float(m.intercept_[0])] + [float(c) for c in m.coef_[0]]
 
 
 def logit_predict(params, Z):
+    """Probabilities from ``fit_logit`` parameters."""
     p = np.asarray(params)
     return 1.0 / (1.0 + np.exp(-(p[0] + Z @ p[1:])))
 
@@ -80,11 +85,13 @@ def choose_C(Z, y, groups, grid=(0.003, 0.01, 0.03, 0.1, 1.0, 10.0)):
 
 # ---------------------------------------------------------------- conversion
 def conv_X(df):
+    """Conversion design matrix for third- and fourth-down plays."""
     return F.conv_matrix(df["ydstogo"], df["yardline_100"], df["is_4th"], df["posteam_spread"],
                          df["total_line"], df["season"])
 
 
 def fg_X(df):
+    """Field goal design matrix."""
     return F.fg_matrix(df["distance"], df["indoor"], df["season"])
 
 
@@ -138,6 +145,7 @@ def punt_pmfs(punts: pd.DataFrame, w=None):
 
 # ---------------------------------------------------------------- the whole engine
 def game_weights(games: np.ndarray, rng) -> dict:
+    """One game-level bootstrap resample, as a {game_id: times drawn} weight map."""
     sample = rng.integers(0, len(games), len(games))
     counts = np.bincount(sample, minlength=len(games))
     return dict(zip(games, counts.astype(float)))
@@ -190,7 +198,7 @@ def fit_components(train: pd.DataFrame, n_boot: int, seed: int = config.SEED, lo
     boots = []
     for b in range(n_boot):
         gw = game_weights(games, rng)
-        get = lambda d: d["game_id"].map(gw).fillna(0).to_numpy()
+        get = lambda d, gw=gw: d["game_id"].map(gw).fillna(0).to_numpy()
         boots.append(one(get(wpf), get(conv), get(fg), get(conv), get(punts)))
         if (b + 1) % 50 == 0:
             log(f"  bootstrap {b + 1}/{n_boot}")
@@ -201,6 +209,7 @@ def fit_components(train: pd.DataFrame, n_boot: int, seed: int = config.SEED, lo
 
 
 def engine_spec(comps, constants: dict, n_calc_boot: int = config.N_BOOT_CALC) -> dict:
+    """Serialise the point fits, scalers and the first ``n_calc_boot`` replicates for engine.json."""
     p = comps["point"]
     r6 = lambda a: np.round(np.asarray(a), 6).tolist()
     spec = {
@@ -225,6 +234,8 @@ def engine_spec(comps, constants: dict, n_calc_boot: int = config.N_BOOT_CALC) -
 
 
 def constants_from(df: pd.DataFrame) -> dict:
+    """Constants the engine needs: kickoff spots by season, extra-point rate, clock per branch,
+    and the field goal and punt range limits."""
     ko = {str(s): round(data.kickoff_start(df, s), 2) for s in sorted(df["season"].unique())}
     return {
         "kickoff_start": ko,
