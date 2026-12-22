@@ -38,7 +38,7 @@ the punt, a 7.0-point loss (95% CI 4.4 to 10.0); every bootstrap refit agrees.
 
 2026 to date (through week 7, data downloaded 28 Oct 2026): Indianapolis (0.42) and Denver (0.41) lead the ledger; Denver
 goes for it on 7% of fourth downs, 8.9 points below expectation. Detroit is the most
-aggressive staff (+12.1) and loses almost nothing outside the final minutes (0.10).
+aggressive staff (+12.1) and loses almost nothing outside the final minutes (0.09).
 
 
 ## Quick start
