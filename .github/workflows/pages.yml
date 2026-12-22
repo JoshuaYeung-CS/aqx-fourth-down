@@ -1,4 +1,4 @@
-# Publishes the prebuilt dashboard in site/ to GitHub Pages on every push to main.
+# Publishes the prebuilt dashboard in site/ to GitHub Pages on every push to main, once the tests pass.
 name: pages
 on:
   push:
@@ -12,7 +12,10 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
